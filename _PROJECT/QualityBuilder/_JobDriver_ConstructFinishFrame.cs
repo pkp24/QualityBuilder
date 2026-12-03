@@ -82,6 +82,7 @@ namespace QualityBuilder
 					return;
 				}
 				newBPCmp.desiredMinQuality = cmp.desiredMinQuality;
+				newBPCmp.desiredMaxQuality = cmp.desiredMaxQuality;
 				// Keep the redo counter across a failed construction so the loop-breaker
 				// cap isn't reset by failures mid-cycle.
 				newBPCmp.qualityRebuildAttempts = cmp.qualityRebuildAttempts;
@@ -96,6 +97,8 @@ namespace QualityBuilder
 			CompQualityBuilder buildingCmp = QualityBuilder.getCompQualityBuilder(building);
 			buildingCmp.isSkilled = cmp.isSkilled;
 			buildingCmp.desiredMinQuality = cmp.desiredMinQuality;
+			buildingCmp.desiredMaxQuality = cmp.desiredMaxQuality;
+			QualityBuilder.ApplyMaximumQuality(building, buildingCmp);
 			// Carry the redo counter across the frame->building comp handoff.
 			buildingCmp.qualityRebuildAttempts = cmp.qualityRebuildAttempts;
 			// The rebuild, ideology-style restoration, and the single reservation release for

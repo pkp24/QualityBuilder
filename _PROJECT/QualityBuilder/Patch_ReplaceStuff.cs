@@ -16,6 +16,8 @@ namespace QualityBuilder
             var newComp = QualityBuilder.getCompQualityBuilder(oldThing);
             if (newComp == null)
                 return;
+            var replacementComp = QualityBuilder.getCompQualityBuilder(__result);
+            if (replacementComp != null) replacementComp.desiredMaxQuality = newComp.desiredMaxQuality;
             QualityBuilder.setSkilled(__result, newComp.desiredMinQuality, newComp.isSkilled);
         }
 

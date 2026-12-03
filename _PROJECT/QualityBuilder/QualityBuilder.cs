@@ -86,6 +86,27 @@ namespace QualityBuilder
 			return null;
 		}
 
+		public static void SetMaximumQuality(Thing thing, int quality)
+		{
+			CompQualityBuilder cmp = getCompQualityBuilder(thing);
+			if (cmp == null) return;
+			cmp.desiredMaxQuality = quality;
+			// An unreachable minimum would trigger repeated deconstruct/rebuild cycles.
+			if (quality >= 0 && cmp.isSkilled && (int)cmp.desiredMinQuality > quality)
+				setSkilled(thing, (QualityCategory)quality, true);
+		}
+
+		public static void ApplyMaximumQuality(Building building, CompQualityBuilder cmp)
+		{
+			if (building == null || cmp == null || cmp.desiredMaxQuality < 0) return;
+			QualityCategory actual;
+			if (!building.TryGetQuality(out actual) || (int)actual <= cmp.desiredMaxQuality)
+				return;
+			CompQuality qualityComp = building.GetComp<CompQuality>();
+			if (qualityComp != null)
+				qualityComp.SetQuality((QualityCategory)cmp.desiredMaxQuality, ArtGenerationContext.Colony);
+		}
+
 		public static void setSkilled(Thing thing, QualityCategory? cat, bool add)
 		{
 			Map thingMap = getMapForThing(thing);
@@ -102,6 +123,9 @@ namespace QualityBuilder
 			if (desOnThing != null)
 				thingMap.designationManager.RemoveDesignation(desOnThing);
 			QualityCategory curCat = cat.HasValue ? cat.Value : QualityBuilderModSettings.getDefaultMinQualitySetting(thing.Map);
+			CompQualityBuilder existingCmp = getCompQualityBuilder(thing);
+			if (existingCmp != null && existingCmp.desiredMaxQuality >= 0 && (int)curCat > existingCmp.desiredMaxQuality)
+				curCat = (QualityCategory)existingCmp.desiredMaxQuality;
 			if (add)
 				thingMap.designationManager.AddDesignation(new Designation(thing, getDesignationDef(curCat)));
 			setSkilledInComp(thing, curCat, add);

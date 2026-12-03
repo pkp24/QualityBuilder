@@ -11,6 +11,13 @@ namespace QualityBuilder
 	{
         bool skilled = false;
         QualityCategory desiredMinQualityRef = QualityCategory.Awful;
+        // -1 means no ceiling; this is stored on each individual blueprint/frame/building.
+        int desiredMaxQualityRef = -1;
+        public int desiredMaxQuality
+        {
+            get { return desiredMaxQualityRef; }
+            set { desiredMaxQualityRef = value < -1 ? -1 : (value > 6 ? 6 : value); }
+        }
 
         bool desiredMinQualityReached;
         // Set only when QualityBuilder itself designates a deconstruct-for-quality redo.
@@ -96,6 +103,7 @@ namespace QualityBuilder
             // default on load (skilled could flip, desiredMinQuality silently reset).
             Scribe_Values.Look<bool>(ref this.skilled, "Quality", false, false);
             Scribe_Values.Look<QualityCategory>(ref this.desiredMinQualityRef, "desiredMinQuality", QualityCategory.Awful, false);
+            Scribe_Values.Look<int>(ref this.desiredMaxQualityRef, "qbDesiredMaxQuality", -1, false);
             Scribe_Values.Look<bool>(ref this.desiredMinQualityReached, "desiredMinQualityReaced", true, false);
             Scribe_Values.Look<bool>(ref this.pendingQualityRebuildInternal, "pendingQualityRebuild", false, false);
             Scribe_Values.Look<int>(ref this.qualityRebuildAttemptsInternal, "qualityRebuildAttempts", 0, false);
@@ -106,6 +114,7 @@ namespace QualityBuilder
             if (parent.def.IsBlueprint || parent.def.IsFrame)
             {
                 yield return this.GetCommandButton();
+                yield return this.GetMaximumQualityCommand();
             }
             else if (parent is Building building && !(building is Frame))
             {
@@ -124,6 +133,47 @@ namespace QualityBuilder
             }
 			yield break;
 		}
+
+        // Explicitly separate from the minimum-quality toggle. Left-clicking this gizmo
+        // opens the cap choices for all selected blueprints/frames; completed buildings
+        // keep their existing quality (the ceiling applies during construction only).
+        private Command GetMaximumQualityCommand()
+        {
+            var command = new Command_Action();
+            command.defaultLabel = "Max quality: " + (desiredMaxQualityRef < 0
+                ? "Any" : ((QualityCategory)desiredMaxQualityRef).GetLabel());
+            command.defaultDesc = "Set the maximum rolled quality for this construction order. "
+                + "Any leaves the normal quality roll unchanged. Values above the ceiling "
+                + "are capped at completion.";
+            command.icon = QualityBuilderStartup.SkilledTex;
+            command.action = () =>
+            {
+                var things = new List<Thing>();
+                foreach (object obj in Find.Selector.SelectedObjects)
+                {
+                    Thing thing = obj as Thing;
+                    if (thing != null && (thing.def.IsBlueprint || thing.def.IsFrame)
+                        && QualityBuilder.getCompQualityBuilder(thing) != null)
+                        things.Add(thing);
+                }
+                if (things.Count == 0 && parent != null)
+                    things.Add(parent);
+                var choices = new List<FloatMenuOption>();
+                Action<int> apply = value =>
+                {
+                    foreach (Thing thing in things)
+                        QualityBuilder.SetMaximumQuality(thing, value);
+                };
+                choices.Add(new FloatMenuOption("Any (no maximum)", () => apply(-1)));
+                foreach (QualityCategory quality in Enum.GetValues(typeof(QualityCategory)))
+                {
+                    QualityCategory chosen = quality;
+                    choices.Add(new FloatMenuOption(chosen.GetLabel(), () => apply((int)chosen)));
+                }
+                Find.WindowStack.Add(new FloatMenu(choices));
+            };
+            return command;
+        }
 
         private Command GetCommandButton()
 		{

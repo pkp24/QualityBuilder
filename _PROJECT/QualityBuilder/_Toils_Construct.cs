@@ -47,6 +47,7 @@ namespace QualityBuilder
 					if (cmpCreated == null)
 						return;
 					cmpCreated.desiredMinQuality = cmpBlueprint.desiredMinQuality;
+					cmpCreated.desiredMaxQuality = cmpBlueprint.desiredMaxQuality;
 					// Carry the quality-redo counter across the blueprint->frame swap so the
 					// deconstruct->rebuild loop-breaker keeps counting.
 					cmpCreated.qualityRebuildAttempts = cmpBlueprint.qualityRebuildAttempts;

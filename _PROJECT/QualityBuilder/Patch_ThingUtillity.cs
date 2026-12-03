@@ -20,6 +20,7 @@ namespace QualityBuilder
             var newComp = QualityBuilder.getCompQualityBuilder(__result);
             if (newComp == null)
                 return;
+            newComp.desiredMaxQuality = cmp.desiredMaxQuality;
             QualityBuilder.setSkilled(__result, cmp.desiredMinQuality, cmp.isSkilled);
         }
     }

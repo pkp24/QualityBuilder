@@ -73,6 +73,7 @@ namespace QualityBuilder
 				return;
 			}
 			newBPCmp.desiredMinQuality = cmp.desiredMinQuality;
+			newBPCmp.desiredMaxQuality = cmp.desiredMaxQuality;
 			// Carry the redo counter through the rebuild cycle so an unreachable min quality
 			// can't loop forever (see afterFinishToil's attempt cap).
 			newBPCmp.qualityRebuildAttempts = cmp.qualityRebuildAttempts;
